@@ -1,0 +1,79 @@
+/* ============================================================
+   CafeCompass — Animations, reveal utilities, reduced motion
+   ============================================================ */
+
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+@keyframes glowPulse { 0%, 100% { transform: scale(1); opacity: .75; } 50% { transform: scale(1.15); opacity: 1; } }
+@keyframes steamRise {
+  0% { transform: translateY(8px) scaleY(.4); opacity: 0; }
+  35% { opacity: .8; }
+  100% { transform: translateY(-22px) scaleY(1.2); opacity: 0; }
+}
+@keyframes fadeUpSoft { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes wordReveal { from { transform: translateY(115%); } to { transform: translateY(0); } }
+@keyframes beanFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  33% { transform: translateY(-18px) rotate(14deg); }
+  66% { transform: translateY(10px) rotate(-10deg); }
+}
+@keyframes scrollHint { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
+@keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes heartPop { 0% { transform: scale(.7); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes ripple { to { transform: scale(3.5); opacity: 0; } }
+@keyframes dropIn { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@keyframes markerPulse { from { transform: scale(.85); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes beanSpin { to { transform: rotate(360deg); } }
+@keyframes analyzeFill { from { width: 0; } to { width: 100%; } }
+@keyframes stampIn { 0% { transform: scale(1.35) rotate(-14deg); opacity: .4; } 60% { transform: scale(.94) rotate(3deg); } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px) scale(.95); } to { opacity: 1; transform: translateX(0) scale(1); } }
+@keyframes toastOut { to { opacity: 0; transform: translateX(30px) scale(.95); } }
+@keyframes livePulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(140,175,126,.3); } 50% { box-shadow: 0 0 0 6px rgba(140,175,126,.1); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+
+/* Intersection Observer reveal system */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(34px);
+  transition: opacity .85s var(--ease-out), transform .85s var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+[data-reveal="slide-left"] { transform: translateX(-40px); }
+[data-reveal="slide-right"] { transform: translateX(40px); }
+[data-reveal="scale"] { transform: scale(.93); }
+[data-reveal].is-visible { opacity: 1; transform: none; }
+
+/* Staggered hero elements */
+.stagger-in { opacity: 0; animation: fadeUpSoft .9s var(--ease-out) both; animation-delay: calc(.55s + var(--d, 0) * .16s); }
+.stagger-in[data-delay="1"] { --d: 1; }
+.stagger-in[data-delay="2"] { --d: 2; }
+.stagger-in[data-delay="3"] { --d: 3; }
+.reveal-up { opacity: 0; transform: translateY(26px); transition: opacity .8s var(--ease-out), transform .8s var(--ease-out); }
+.reveal-up.is-visible { opacity: 1; transform: none; }
+.reveal-scale { opacity: 0; transform: scale(.94); transition: opacity .9s var(--ease-out), transform .9s var(--ease-out); }
+.reveal-scale.is-visible { opacity: 1; transform: none; }
+
+/* Card stagger entrance */
+.cafe-card.is-entering { opacity: 0; transform: translateY(26px) scale(.98); }
+.cafe-card.is-entering.is-shown { opacity: 1; transform: none; transition: opacity .55s var(--ease-out), transform .55s var(--ease-out); transition-delay: var(--stagger, 0ms); }
+
+/* Star entrance */
+.rating__star { opacity: 0; animation: popIn .4s var(--ease-spring) forwards; animation-delay: var(--star-delay, 0ms); }
+
+/* Accessibility: reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  [data-reveal], .reveal-up, .reveal-scale, .stagger-in,
+  .cafe-card.is-entering, .rating__star, .reveal-word > span {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .loader__cup-svg path, .loader__cup-svg ellipse { stroke-dashoffset: 0 !important; }
+  .hero__bg, .hidden-gems__visual img { transform: none !important; }
+}

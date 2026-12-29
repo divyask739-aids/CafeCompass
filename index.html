@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2C1E16" />
+  <meta name="description" content="CafeCompass — a refined coffee discovery companion. Find cafes by vibe, atmosphere, study comfort and hidden-gem charm." />
+  <title>CafeCompass — Smart Cafe Finder</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232C1E16'/%3E%3Cpath d='M19 22h23v11a11.5 11.5 0 0 1-23 0V22Z' fill='none' stroke='%23E6C8A0' stroke-width='3'/%3E%3Cpath d='M42 25h4a5 5 0 0 1 0 10h-4' fill='none' stroke='%23E6C8A0' stroke-width='3'/%3E%3Cpath d='M16 48h32' stroke='%23C68A5B' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="css/base.css?v=1.0.0" />
+  <link rel="stylesheet" href="css/layout.css?v=1.0.0" />
+  <link rel="stylesheet" href="css/components.css?v=1.0.0" />
+  <link rel="stylesheet" href="css/animations.css?v=1.0.0" />
+  <link rel="stylesheet" href="css/enhancements.css?v=1.0.0" />
+</head>
+<body class="is-loading">
+
+  <!-- Scroll progress -->
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Page loader -->
+  <div class="loader" id="loader" role="status" aria-live="polite" aria-label="Loading CafeCompass">
+    <div class="loader__glow"></div>
+    <div class="loader__inner">
+      <div class="loader__cup" aria-hidden="true">
+        <div class="loader__steam"><span></span><span></span><span></span></div>
+        <svg viewBox="0 0 120 110" class="loader__cup-svg">
+          <path class="cup-body" d="M24 32 h58 v34 a29 29 0 0 1 -58 0 Z" />
+          <path class="cup-handle" d="M82 40 h10 a12 12 0 0 1 0 24 h-10" />
+          <path class="cup-saucer" d="M14 96 h84" />
+          <ellipse class="cup-coffee" cx="53" cy="34" rx="25" ry="6" />
+        </svg>
+      </div>
+      <div class="loader__brand">
+        <span class="loader__mark">CAFE</span><span class="loader__mark loader__mark--accent">COMPASS</span>
+      </div>
+      <p class="loader__tagline">Finding your kind of corner</p>
+      <div class="loader__bar"><span id="loaderBar"></span></div>
+    </div>
+  </div>
+
+  <!-- Sticky navigation -->
+  <header class="nav" id="nav">
+    <div class="nav__inner container">
+      <a href="#top" class="brand" aria-label="CafeCompass home">
+        <span class="brand__icon" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="17.5" stroke="currentColor" stroke-width="1.4" />
+            <path d="M20 7 L23.2 16.8 L33 20 L23.2 23.2 L20 33 L16.8 23.2 L7 20 L16.8 16.8 Z" fill="currentColor" opacity=".9" />
+            <circle cx="20" cy="20" r="3" fill="#F8F4EC" />
+          </svg>
+        </span>
+        <span class="brand__text">Cafe<span>Compass</span></span>
+      </a>
+
+      <nav class="nav__links" aria-label="Primary navigation">
+        <a href="#trending" class="nav__link is-active" data-nav>Discover</a>
+        <a href="#vibes" class="nav__link" data-nav>Vibes</a>
+        <a href="#hidden-gems" class="nav__link" data-nav>Hidden Gems</a>
+        <a href="#map" class="nav__link" data-nav>Map</a>
+        <a href="#matcher" class="nav__link" data-nav>Matcher</a>
+        <a href="#passport" class="nav__link" data-nav>Passport</a>
+      </nav>
+
+      <div class="nav__actions">
+        <button type="button" class="icon-btn" id="navCompare" aria-label="Open cafe comparison" title="Compare cafes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10m0 0 4-4m-4 4 4 4M20 4v10m0 0-4 4m4-4-4-4"/></svg>
+          <span class="icon-btn__badge" id="compareBadge" aria-hidden="true" hidden>0</span>
+        </button>
+        <button type="button" class="icon-btn" id="navFavourites" aria-label="Show favourites" title="Favourite cafes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+          <span class="icon-btn__badge" id="favBadge" aria-hidden="true" hidden>0</span>
+        </button>
+        <a href="#matcher" class="btn btn--sm btn--dark magnetic" data-ripple>Find my cafe</a>
+        <button type="button" class="nav__toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile slide-in menu -->
+  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <div class="mobile-menu__backdrop" data-close-menu></div>
+    <div class="mobile-menu__panel">
+      <div class="mobile-menu__head">
+        <span class="eyebrow">CafeCompass</span>
+        <button type="button" class="icon-btn" data-close-menu aria-label="Close menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>
+        </button>
+      </div>
+      <nav class="mobile-menu__links" aria-label="Mobile navigation">
+        <a href="#top" data-close-menu>Home</a>
+        <a href="#trending" data-close-menu>Discover</a>
+        <a href="#vibes" data-close-menu>Explore by vibe</a>
+        <a href="#hidden-gems" data-close-menu>Hidden gems</a>
+        <a href="#map" data-close-menu>Cafe map</a>
+        <a href="#matcher" data-close-menu>AI cafe matcher</a>
+        <a href="#study" data-close-menu>Study mode</a>
+        <a href="#compare" data-close-menu>Compare</a>
+        <a href="#passport" data-close-menu>Passport</a>
+        <a href="#reviews" data-close-menu>Reviews</a>
+      </nav>
+      <div class="mobile-menu__foot">
+        <span class="data-pill" id="mobileDataPill"><span class="data-pill__dot"></span> Real cafe data</span>
+      </div>
+    </div>
+  </div>
+
+  <main id="top">
+
+    <!-- HERO -->
+    <section class="hero" id="hero">
+      <div class="hero__bg" data-parallax="0.22">
+        <img src="https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=2000&q=80" alt="Warm sunlit cafe interior with wooden tables" fetchpriority="high" />
+      </div>
+      <div class="hero__scrim"></div>
+      <div class="hero__beans" aria-hidden="true">
+        <span class="bean bean--1"></span><span class="bean bean--2"></span>
+        <span class="bean bean--3"></span><span class="bean bean--4"></span>
+        <span class="bean bean--5"></span>
+      </div>
+
+      <div class="hero__content container">
+        <div class="hero__intro">
+          <span class="hero__eyebrow reveal-line"><span class="line-dot"></span> A CURATED COFFEE COMPASS</span>
+          <h1 class="hero__title">
+            <span class="reveal-word"><span>Find</span></span>
+            <span class="reveal-word"><span>your</span></span>
+            <span class="reveal-word hero__title-italic"><span>perfect</span></span>
+            <span class="reveal-word"><span>corner.</span></span>
+          </h1>
+          <p class="hero__subtitle stagger-in" data-delay="1">
+            Somewhere between the first pour and the last page of your book. Discover real cafes across India by location, atmosphere, and the way they make you feel.
+          </p>
+        </div>
+
+        <form class="search reveal-up" id="heroSearch" autocomplete="off" role="search" aria-label="Search cafes">
+          <div class="search__field" id="searchField">
+            <svg class="search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>
+            <input type="text" id="searchInput" role="combobox" placeholder="Search a cafe, city, area or PIN code in India…" aria-label="Search cafes by name, city, neighbourhood or PIN code" aria-autocomplete="list" aria-controls="searchSuggestions" aria-expanded="false" />
+            <button type="button" class="search__clear" id="searchClear" aria-label="Clear search" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+            <button type="submit" class="btn btn--caramel search__submit magnetic" data-ripple>
+              <span>Explore</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div class="search__suggestions" id="searchSuggestions" role="listbox" hidden></div>
+        </form>
+
+        <div class="hero__quick stagger-in" data-delay="2">
+          <button type="button" class="chip chip--glass" id="nearbyBtn" data-ripple>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8" opacity=".5"/></svg>
+            <span>Use my location</span>
+          </button>
+          <span class="hero__quick-label">or browse by mood</span>
+          <div class="hero__moods" id="heroMoods">
+            <button type="button" class="chip chip--glass" data-quick-vibe="Quiet & peaceful">Quiet &amp; peaceful</button>
+            <button type="button" class="chip chip--glass" data-quick-vibe="Study-friendly">Study-friendly</button>
+            <button type="button" class="chip chip--glass" data-quick-vibe="Aesthetic & cozy">Aesthetic &amp; cozy</button>
+          </div>
+        </div>
+
+        <div class="hero__stats stagger-in" data-delay="3">
+          <div class="hero__stat"><strong id="statCafes">18</strong><span>curated spaces</span></div>
+          <div class="hero__stat-sep"></div>
+          <div class="hero__stat"><strong>5</strong><span>atmospheres</span></div>
+          <div class="hero__stat-sep"></div>
+          <div class="hero__stat"><strong id="statVisited">0</strong><span>stamps in your passport</span></div>
+        </div>
+      </div>
+
+      <a href="#trending" class="hero__scroll">
+        <span>Scroll to explore</span>
+        <span class="hero__scroll-line"></span>
+      </a>
+    </section>
+
+    <!-- DATA TRANSPARENCY BAR -->
+    <div class="notice-bar" id="noticeBar">
+      <div class="container notice-bar__inner">
+        <span class="data-pill" id="dataModePill"><span class="data-pill__dot"></span> Real cafe data — OpenStreetMap</span>
+        <p id="dataModeText">Searching for real cafes in India. Names, locations and available map details come from OpenStreetMap contributors.</p>
+        <button type="button" class="notice-bar__link" id="dataModeHelp">About data &amp; sources</button>
+      </div>
+    </div>
+
+    <!-- TRENDING / DISCOVERY -->
+    <section class="section section--paper" id="trending">
+      <div class="container">
+        <div class="section__head reveal-up">
+          <div>
+            <span class="eyebrow">01 / Discovery</span>
+            <h2 class="section__title">Nearby <em>cafes</em></h2>
+            <p class="section__lead">Real cafes from OpenStreetMap near your chosen location. Filter by distance or name, and open any cafe for verified map details.</p>
+          </div>
+          <div class="section__head-aside">
+            <button type="button" class="btn btn--outline" id="toggleFilters" aria-expanded="false" aria-controls="filterPanel" data-ripple>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+              <span>Filters</span>
+              <span class="btn__count" id="activeFilterCount" hidden>0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Animated filter panel -->
+        <div class="filter-panel" id="filterPanel" aria-hidden="true">
+          <div class="filter-panel__inner">
+            <div class="filter-group">
+              <label for="filterRating">Minimum rating <span id="ratingValue">Any</span></label>
+              <input type="range" id="filterRating" min="0" max="5" step="0.1" value="0" />
+              <div class="range-scale"><span>Any</span><span>4.0</span><span>5.0</span></div>
+              <p class="filter-note">Rating is shown only when verified in OSM data (usually unavailable).</p>
+            </div>
+            <div class="filter-group">
+              <label for="filterDistance">Max distance <span id="distanceValue">Any</span></label>
+              <input type="range" id="filterDistance" min="0" max="10" step="0.5" value="0" />
+              <div class="range-scale"><span>Any</span><span>5 km</span><span>10 km</span></div>
+            </div>
+            <div class="filter-group">
+              <label for="filterBudget">Budget (INR)</label>
+              <div class="segmented" id="filterBudget" role="group" aria-label="Budget filter">
+                <button type="button" class="segmented__btn is-selected" data-budget="0">Any</button>
+                <button type="button" class="segmented__btn" data-budget="1">Under ₹100</button>
+                <button type="button" class="segmented__btn" data-budget="2">₹100–₹200</button>
+                <button type="button" class="segmented__btn" data-budget="3">₹200–₹400</button>
+                <button type="button" class="segmented__btn" data-budget="4">₹400+</button>
+              </div>
+              <p class="filter-note">INR budget filter uses only community-reported/local price notes. OSM usually has no prices; unavailable prices are never guessed.</p>
+            </div>
+            <div class="filter-group">
+              <label for="sortSelect">Sort by</label>
+              <div class="select-wrap">
+                <select id="sortSelect">
+                  <option value="featured">Recommended</option>
+                  <option value="name">Name</option>
+                  <option value="distance">Nearest first</option>
+                  <option value="rating">Rating (if available)</option>
+                </select>
+              </div>
+            </div>
+            <div class="filter-panel__actions">
+              <button type="button" class="btn btn--ghost btn--sm" id="resetFilters" data-ripple>Reset all</button>
+              <button type="button" class="btn btn--dark btn--sm" id="applyFilters" data-ripple>Show cafes</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="list-toolbar">
+          <div class="list-toolbar__left">
+            <div class="tab-row" id="collectionTabs" role="tablist" aria-label="Cafe collection">
+              <button type="button" class="tab is-active" data-collection="all" role="tab" aria-selected="true">All cafes</button>
+              <button type="button" class="tab" data-collection="favourites" role="tab" aria-selected="false">Favourites <span class="tab__count" id="tabFavCount">0</span></button>
+              <button type="button" class="tab" data-collection="visited" role="tab" aria-selected="false">Visited <span class="tab__count" id="tabVisitedCount">0</span></button>
+            </div>
+          </div>
+          <p class="list-toolbar__count" id="resultCount" aria-live="polite"></p>
+        </div>
+
+        <div class="card-grid" id="cafeGrid" aria-live="polite"></div>
+        <div class="empty-state" id="cafeEmpty" hidden>
+          <div class="empty-state__icon" aria-hidden="true">☕</div>
+          <h3>No cafes match this mood</h3>
+          <p>Try widening your filters or exploring a different corner of the collection.</p>
+          <button type="button" class="btn btn--dark" id="emptyReset" data-ripple>Reset filters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPLORE BY VIBE -->
+    <section class="section section--cream" id="vibes">
+      <div class="container">
+        <div class="section__head reveal-up">
+          <div>
+            <span class="eyebrow">02 / Atmospheres</span>
+            <h2 class="section__title">Explore by <em>vibe</em></h2>
+            <p class="section__lead">Every cafe has a rhythm. Choose the feeling you're after and we'll set the scene.</p>
+          </div>
+        </div>
+
+        <div class="vibe-grid" id="vibeGrid"></div>
+
+        <div class="vibe-results reveal-up" id="vibeResults">
+          <div class="vibe-results__head">
+            <div>
+              <span class="eyebrow" id="vibeResultsEyebrow">Selected atmosphere</span>
+              <h3 id="vibeResultsTitle">Quiet &amp; peaceful</h3>
+            </div>
+            <button type="button" class="text-link" id="vibeSeeAll">See all in Discover <span aria-hidden="true">→</span></button>
+          </div>
+          <div class="vibe-results__strip" id="vibeStrip"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HIDDEN GEMS -->
+    <section class="section section--deep" id="hidden-gems">
+      <div class="container hidden-gems">
+        <div class="hidden-gems__visual reveal-scale" data-parallax="0.1">
+          <img id="gemHeroImage" src="https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=1200&q=80" alt="Intimate hidden gem cafe corner" loading="lazy" />
+          <div class="hidden-gems__badge"><span class="line-dot"></span> Off the well-trodden path</div>
+          <div class="hidden-gems__floating" id="gemFloating">
+            <span class="eyebrow">Gem of the moment</span>
+            <strong id="gemFloatingName">—</strong>
+            <span id="gemFloatingMeta">—</span>
+          </div>
+        </div>
+        <div class="hidden-gems__copy reveal-up">
+          <span class="eyebrow eyebrow--light">03 / Hidden gems</span>
+          <h2 class="section__title section__title--light">The places you're <em>glad</em> you found.</h2>
+          <p class="section__lead section__lead--light">A rotating pick from real cafes found nearby. Details shown are only what OpenStreetMap provides; atmosphere notes are marked unavailable when not verified.</p>
+          <div class="gem-list" id="gemList"></div>
+          <button type="button" class="btn btn--light magnetic" id="shuffleGems" data-ripple>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+            <span>Surprise me</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOP RATED -->
+    <section class="section section--paper" id="top-rated">
+      <div class="container">
+        <div class="section__head reveal-up">
+          <div>
+            <span class="eyebrow">04 / The shortlist</span>
+            <h2 class="section__title">Top <em>picks</em></h2>
+            <p class="section__lead">A quick shortlist from real nearby cafes. Ratings are shown only when verified in source data; otherwise they are marked unavailable.</p>
+          </div>
+          <span class="section__note" id="rankNote">Real OSM listings</span>
+        </div>
+        <div class="rank-grid" id="rankGrid"></div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE MAP -->
+    <section class="section section--cream" id="map">
+      <div class="container">
+        <div class="section__head reveal-up">
+          <div>
+            <span class="eyebrow">05 / Find your way</span>
+            <h2 class="section__title">The cafe <em>map</em></h2>
+            <p class="section__lead">Explore real cafes on an interactive OpenStreetMap. Pan, zoom, and select a marker to see verified details.</p>
+          </div>
+          <div class="map__mode" id="mapModePill"><span class="data-pill__dot"></span> OpenStreetMap · real cafes</div>
+        </div>
+
+        <div class="map-controls reveal-up" aria-label="Map location and view controls">
+          <form class="map-location-form" id="mapLocationForm" autocomplete="off" role="search" aria-label="Search a location on the map">
+            <div class="map-location-form__field">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>
+              <input type="text" id="mapLocationInput" placeholder="City, area, neighbourhood, street or PIN code in India…" aria-label="Search location on map" />
+            </div>
+            <button type="submit" class="btn btn--dark btn--sm" data-ripple>Go</button>
+          </form>
+          <div class="map-controls__group">
+            <button type="button" class="btn btn--outline btn--sm" id="mapLocateBtn" data-ripple title="Use my current location">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+              <span>My location</span>
+            </button>
+            <label class="map-controls__label" for="mapRadiusSelect">Radius</label>
+            <select class="map-radius-select" id="mapRadiusSelect" aria-label="Search radius">
+              <option value="1000">1 km</option>
+              <option value="2000">2 km</option>
+              <option value="3000" selected>3 km</option>
+              <option value="5000">5 km</option>
+              <option value="10000">10 km</option>
+            </select>
+            <div class="map-view-toggle" id="mapViewToggle" role="group" aria-label="Map and list view">
+              <button type="button" data-map-view="split" class="is-active" aria-pressed="true">Map + List</button>
+              <button type="button" data-map-view="map" aria-pressed="false">Map</button>
+              <button type="button" data-map-view="list" aria-pressed="false">List</button>
+            </div>
+          </div>
+          <p class="map-feedback" id="mapLocationFeedback" aria-live="polite"></p>
+        </div>
+
+        <div class="map-shell reveal-up" id="mapShell">
+          <div class="map-stage" id="mapStage">
+            <div class="map-leaflet" id="mapLeaflet" aria-label="Interactive OpenStreetMap showing India and real cafes"></div>
+            <div class="map-reveal-veil" id="mapRevealVeil" aria-hidden="true">
+              <div class="map-reveal-veil__label"><strong>India</strong><span>Real cafes · OpenStreetMap</span></div>
+            </div>
+            <div class="map-loading" id="mapLoading" hidden role="status" aria-live="polite">
+              <div class="map-loading__card"><span class="cc-spinner" aria-hidden="true"></span><span>Loading real cafes from OpenStreetMap…</span></div>
+            </div>
+            <div class="map-click-hint" id="mapClickHint">Click the map to choose a search point</div>
+            <div class="map-overlay-message" id="mapOverlayMessage" hidden>
+              <div class="map-overlay-message__card">
+                <span class="eyebrow">Map status</span>
+                <h3 id="mapOverlayTitle">Real cafe data unavailable</h3>
+                <p id="mapOverlayText">We couldn't load real cafes right now. Check your connection and try again.</p>
+              </div>
+            </div>
+            <div class="map-disclaimer" id="mapDisclaimer">Map data © OpenStreetMap contributors</div>
+          </div>
+
+          <aside class="map-sidebar">
+            <div class="map-sidebar__head">
+              <div>
+                <h3>On the map</h3>
+                <p id="mapSidebarSub">Select a cafe to see verified details</p>
+              </div>
+              <span class="map-sidebar__count" id="mapListCount"></span>
+            </div>
+            <div class="map-sidebar__list" id="mapList"></div>
+            <div class="map-sidebar__foot">
+              <button type="button" class="btn btn--outline btn--full" id="liveNearbyBtn" data-ripple>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                <span>Search this area</span>
+              </button>
+              <p class="map-sidebar__hint" id="mapLiveHint">Uses real OpenStreetMap cafe data (Overpass). Results depend on availability.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI CAFE MATCHER -->
+    <section class="section section--espresso" id="matcher">
+      <div class="container matcher">
+        <div class="matcher__intro reveal-up">
+          <span class="eyebrow eyebrow--light">06 / Smart matching</span>
+          <h2 class="section__title section__title--light">Let the compass <em>decide.</em></h2>
+          <p class="section__lead section__lead--light">Tell us what a good afternoon looks like. We'll shortlist real nearby cafes using your preferences and any verified details available (like distance). Unavailable attributes are clearly marked.</p>
+          <div class="matcher__badge"><span class="data-pill__dot"></span> Preference-based local engine · uses real cafe results, no personal data sent</div>
+        </div>
+
+        <div class="matcher__card reveal-scale">
+          <div class="matcher__progress-head">
+            <span id="matcherStepLabel">Step 1 of 4</span>
+            <span id="matcherPercent">25%</span>
+          </div>
+          <div class="matcher__progress"><span id="matcherProgressBar"></span></div>
+
+          <form id="matcherForm">
+            <div class="matcher__step is-active" data-mstep="0">
+              <span class="eyebrow">The atmosphere</span>
+              <h3>What kind of room feels right?</h3>
+              <div class="choice-grid" data-choice="vibe">
+                <button type="button" class="choice" data-value="Quiet & peaceful"><span class="choice__icon">🌿</span><strong>Quiet &amp; peaceful</strong><small>Soft voices, slow mornings</small></button>
+                <button type="button" class="choice" data-value="Aesthetic & cozy"><span class="choice__icon">✦</span><strong>Aesthetic &amp; cozy</strong><small>Warm light, beautiful corners</small></button>
+                <button type="button" class="choice" data-value="Study-friendly"><span class="choice__icon">📖</span><strong>Study-friendly</strong><small>Focus, outlets, long stays</small></button>
+                <button type="button" class="choice" data-value="Work-friendly"><span class="choice__icon">⌘</span><strong>Work-friendly</strong><small>Steady Wi-Fi, table space</small></button>
+                <button type="button" class="choice" data-value="Social & lively"><span class="choice__icon">☕</span><strong>Social &amp; lively</strong><small>Buzz, brunch, conversation</small></button>
+              </div>
+            </div>
+
+            <div class="matcher__step" data-mstep="1">
+              <span class="eyebrow">The budget</span>
+              <h3>What's your comfortable spend?</h3>
+              <div class="choice-grid choice-grid--3" data-choice="budget">
+                <button type="button" class="choice" data-value="1"><span class="choice__icon">$</span><strong>Everyday</strong><small>Good coffee, easy on the wallet</small></button>
+                <button type="button" class="choice" data-value="2"><span class="choice__icon">$$</span><strong>Mid-range</strong><small>Comfortable &amp; considered</small></button>
+                <button type="button" class="choice" data-value="3"><span class="choice__icon">$$$</span><strong>Splurge</strong><small>Special beans, slow craft</small></button>
+              </div>
+            </div>
+
+            <div class="matcher__step" data-mstep="2">
+              <span class="eyebrow">The priority</span>
+              <h3>What matters most today?</h3>
+              <div class="choice-grid choice-grid--2" data-choice="priority">
+                <button type="button" class="choice" data-value="coffee"><span class="choice__icon">🫘</span><strong>Coffee craft</strong><small>Single origins &amp; careful pours</small></button>
+                <button type="button" class="choice" data-value="focus"><span class="choice__icon">✎</span><strong>Deep focus</strong><small>Quiet tables &amp; power</small></button>
+                <button type="button" class="choice" data-value="company"><span class="choice__icon">◈</span><strong>Good company</strong><small>Room to talk &amp; linger</small></button>
+                <button type="button" class="choice" data-value="beauty"><span class="choice__icon">◐</span><strong>Beautiful space</strong><small>Design, light &amp; detail</small></button>
+              </div>
+            </div>
+
+            <div class="matcher__step" data-mstep="3">
+              <span class="eyebrow">The occasion</span>
+              <h3>Who are you bringing?</h3>
+              <div class="choice-grid choice-grid--3" data-choice="company">
+                <button type="button" class="choice" data-value="solo"><span class="choice__icon">○</span><strong>Solo ritual</strong><small>Just me and my book</small></button>
+                <button type="button" class="choice" data-value="duo"><span class="choice__icon">◑</span><strong>A plus one</strong><small>A long conversation</small></button>
+                <button type="button" class="choice" data-value="group"><span class="choice__icon">◉</span><strong>Small group</strong><small>Room for everyone</small></button>
+              </div>
+            </div>
+
+            <div class="matcher__nav">
+              <button type="button" class="btn btn--ghost btn--light" id="matcherBack" hidden>Back</button>
+              <div class="matcher__nav-right">
+                <button type="button" class="btn btn--caramel magnetic" id="matcherNext" data-ripple>Continue <span aria-hidden="true">→</span></button>
+                <button type="submit" class="btn btn--caramel magnetic" id="matcherSubmit" hidden data-ripple>Reveal my matches <span aria-hidden="true">✦</span></button>
+              </div>
+            </div>
+          </form>
+
+          <div class="matcher__analyzing" id="matcherAnalyzing" hidden>
+            <div class="bean-spinner" aria-hidden="true"></div>
+            <p>Reading the room &amp; weighing your preferences…</p>
+            <div class="matcher__analyze-bar"><span></span></div>
+          </div>
+
+          <div class="matcher__results" id="matcherResults" hidden>
+            <div class="matcher__results-head">
+              <div>
+                <span class="eyebrow">Your shortlist</span>
+                <h3>Three places that feel like <em>you</em></h3>
+              </div>
+              <button type="button" class="btn btn--ghost btn--light btn--sm" id="matcherRestart">Start again</button>
+            </div>
+            <div class="match-list" id="matchList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDY MODE FINDER -->
+    <section class="section section--paper" id="study">
+      <div class="container">
+        <div class="section__head reveal-up">
+          <div>
+            <span class="eyebrow">07 / Deep work</span>
+            <h2 class="section__title">Study Mode <em>Finder</em></h2>
+            <p class="section__lead">Set your preferences and browse real nearby cafes. Study amenities are shown only when verified in OpenStreetMap; unavailable details are labeled clearly.</p>
+          </div>
+        </div>
+
+        <div class="study-layout">
+          <div class="study-controls reveal-up">
+            <div class="study-controls__head">
+              <h3>Your setup</h3>
+              <p>Toggle the essentials</p>
+            </div>
+            <div class="toggle-list" id="studyToggles">
+              <label class="toggle-row"><span><strong>Power outlets</strong><small>At or near your table</small></span><input type="checkbox" data-study="outlets" /><span class="switch"></span></label>
+              <label class="toggle-row"><span><strong>Reliable Wi-Fi</strong><small>Good for calls &amp; uploads</small></span><input type="checkbox" data-study="wifi" /><span class="switch"></span></label>
+              <label class="toggle-row"><span><strong>Quiet zone</strong><small>Low conversation volume</small></span><input type="checkbox" data-study="quiet" /><span class="switch"></span></label>
+              <label class="toggle-row"><span><strong>Spacious tables</strong><small>Room for a laptop &amp; notes</small></span><input type="checkbox" data-study="tables" /><span class="switch"></span></label>
+              <label class="toggle-row"><span><strong>No time limit</strong><small>Stay for a second pour</small></span><input type="checkbox" data-study="noLimit" /><span class="switch"></span></label>
+            </div>
+            <div class="study-divider"></div>
+            <div class="focus-widget">
+              <div class="focus-widget__head"><span class="eyebrow">Focus timer</span><span class="focus-widget__status" id="timerStatus">Ready</span></div>
+              <div class="focus-widget__time" id="timerDisplay">25:00</div>
+              <div class="focus-widget__bar"><span id="timerBar"></span></div>
+              <div class="focus-widget__actions">
+                <button type="button" class="btn btn--dark btn--sm" id="timerToggle" data-ripple>Start focus</button>
+                <button type="button" class="btn btn--ghost btn--sm" id="timerReset" data-ripple>Reset</button>
+              </div>
+              <div class="focus-widget__modes">
+                <button type="button" class="mode-btn is-active" data-minutes="25">25 min</button>
+                <button type="button" class="mode-btn" data-minutes="45">45 min</button>
+                <button type="button" class="mode-btn" data-minutes="60">60 min</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="study-results reveal-up">
+            <div class="study-results__head">
+              <div>
+                <h3>Study-ready cafes</h3>
+                <p id="studyResultCount">Ranked by study comfort score</p>
+              </div>
+            </div>
+            <div class="study-list" id="studyList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAFE COMPARISON -->
+    <section class="section section--cream" id="compare">
+      <div class="container">
+        <div class="section__head reveal-up">
+          <div>
+            <span class="eyebrow">08 / Side by side</span>
+            <h2 class="section__title">Cafe <em>comparison</em></h2>
+            <p class="section__lead">Add up to three cafes from anywhere on the site and see how they stack up.</p>
+          </div>
+          <div class="section__head-aside">
+            <button type="button" class="btn btn--outline btn--sm" id="clearCompare" hidden data-ripple>Clear comparison</button>
+          </div>
+        </div>
+        <div class="compare-add reveal-up">
+          <label for="compareSelect">Add a cafe</label>
+          <div class="select-wrap">
+            <select id="compareSelect"><option value="">Choose a cafe to compare…</option></select>
+          </div>
+        </div>
+        <div class="compare-table-wrap reveal-up" id="compareWrap"></div>
+      </div>
+    </section>
+
+    <!-- CAFE PASSPORT -->
+    <section class="section section--passport" id="passport">
+      <div class="container">
+        <div class="section__head reveal-up">
+          <div>
+            <span class="eyebrow">09 / Your coffee journal</span>
+            <h2 class="section__title">Cafe <em>Passport</em></h2>
+            <p class="section__lead">Every visit leaves a stamp. Keep a quiet record of the corners you've made your own — saved only in this browser.</p>
+          </div>
+        </div>
+
+        <div class="passport-layout">
+          <div class="passport-card reveal-up">
+            <div class="passport-card__top">
+              <div class="passport-card__brand">CAFE<span>COMPASS</span><small>TRAVELLER'S EDITION</small></div>
+              <div class="passport-card__seal" aria-hidden="true">✦</div>
+            </div>
+            <div class="passport-card__stats">
+              <div><strong id="passportVisited">0</strong><span>Cafes visited</span></div>
+              <div><strong id="passportNeighbourhoods">0</strong><span>Neighbourhoods</span></div>
+              <div><strong id="passportFavourites">0</strong><span>Favourites</span></div>
+            </div>
+            <div class="passport-card__tier">
+              <div class="tier-row"><span id="tierLabel">First Pour</span><span id="tierNext">3 stamps to Next Tier</span></div>
+              <div class="tier-bar"><span id="tierBar"></span></div>
+            </div>
+            <div class="passport-card__foot">LOCAL TO THIS BROWSER · NO ACCOUNT REQUIRED</div>
+          </div>
+
+          <div class="passport-stamps reveal-up">
+            <div class="passport-stamps__head">
+              <h3>Stamp collection</h3>
+              <p>Mark any cafe as visited to earn its stamp.</p>
+            </div>
+            <div class="stamp-grid" id="stampGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CUSTOMER REVIEWS -->
+    <section class="section section--paper" id="reviews">
+      <div class="container">
+        <div class="section__head reveal-up">
+          <div>
+            <span class="eyebrow">10 / From the community</span>
+            <h2 class="section__title">Notes over <em>coffee</em></h2>
+            <p class="section__lead">A few words from people who treat finding a cafe as a small art form. <span class="section__note-inline">Sample testimonials</span></p>
+          </div>
+          <div class="carousel__nav">
+            <button type="button" class="round-btn" id="reviewPrev" aria-label="Previous review">←</button>
+            <button type="button" class="round-btn" id="reviewNext" aria-label="Next review">→</button>
+          </div>
+        </div>
+        <div class="review-carousel reveal-up" id="reviewCarousel" aria-live="polite"></div>
+        <div class="carousel__dots" id="reviewDots" role="tablist" aria-label="Choose review"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PREMIUM FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__top">
+        <div class="footer__brand">
+          <a href="#top" class="brand brand--light">
+            <span class="brand__icon" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="17.5" stroke="currentColor" stroke-width="1.4"/><path d="M20 7 L23.2 16.8 L33 20 L23.2 23.2 L20 33 L16.8 23.2 L7 20 L16.8 16.8 Z" fill="currentColor" opacity=".9"/><circle cx="20" cy="20" r="3" fill="#2C1E16"/></svg>
+            </span>
+            <span class="brand__text">Cafe<span>Compass</span></span>
+          </a>
+          <p>A quiet guide to good coffee and the places worth lingering in.</p>
+          <div class="footer__data-note" id="footerDataNote">Currently showing curated demo data. Connect Google Places on the server for real-world listings.</div>
+        </div>
+        <div class="footer__cols">
+          <div class="footer__col">
+            <h3>Explore</h3>
+            <a href="#trending">Discover cafes</a>
+            <a href="#vibes">Explore by vibe</a>
+            <a href="#hidden-gems">Hidden gems</a>
+            <a href="#top-rated">Top rated</a>
+          </div>
+          <div class="footer__col">
+            <h3>Tools</h3>
+            <a href="#map">Cafe map</a>
+            <a href="#matcher">AI cafe matcher</a>
+            <a href="#study">Study mode</a>
+            <a href="#compare">Comparison</a>
+            <a href="#passport">Cafe passport</a>
+          </div>
+          <div class="footer__col footer__newsletter">
+            <h3>The Sunday pour</h3>
+            <p>Occasional notes on new corners and slow coffee. No noise.</p>
+            <form id="newsletterForm" class="newsletter">
+              <input type="email" id="newsletterEmail" placeholder="your@email.com" required aria-label="Email address" />
+              <button type="submit" aria-label="Subscribe" data-ripple>→</button>
+            </form>
+            <small>Demo form — no data is sent or stored elsewhere.</small>
+          </div>
+        </div>
+      </div>
+      <div class="footer__bottom">
+        <span>© <span id="footerYear">2026</span> CafeCompass. Crafted for slow mornings.</span>
+        <div class="footer__bottom-links">
+          <button type="button" class="text-link" id="dataModeHelpFooter">Data sources</button>
+          <a href="#top" class="back-to-top">Back to top ↑</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Cafe detail modal -->
+  <div class="modal" id="cafeModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal__backdrop" data-close-modal></div>
+    <div class="modal__dialog" id="modalDialog">
+      <button type="button" class="modal__close" data-close-modal aria-label="Close cafe details">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>
+      </button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- Data sources modal -->
+  <div class="modal modal--small" id="infoModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="modal__backdrop" data-close-info></div>
+    <div class="modal__dialog modal__dialog--info">
+      <button type="button" class="modal__close" data-close-info aria-label="Close information">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>
+      </button>
+      <span class="eyebrow">Transparency</span>
+      <h3 id="infoModalTitle">Real data &amp; sources</h3>
+      <p><strong>Real cafe data:</strong> Cafe names, locations and map details are fetched from OpenStreetMap using the Overpass API. Only real results returned by OpenStreetMap are shown.</p>
+      <p><strong>Location search:</strong> Place and area search uses Nominatim (OpenStreetMap). Requests are throttled and cached to respect usage policy.</p>
+      <p><strong>Map:</strong> The interactive map uses Leaflet with OpenStreetMap tiles. © OpenStreetMap contributors.</p>
+      <p><strong>Unavailable information:</strong> Ratings, reviews, prices, vibes, study amenities, and photos are shown as <em>Unavailable</em> unless they are verified in the source data. CafeCompass does not invent missing details.</p>
+      <p><strong>Menu Explorer:</strong> OpenStreetMap does not provide verified menus. Menu items shown are only local, clearly labeled owner or community submissions saved in this browser. They are never presented as official or verified.</p>
+      <p><strong>Your data:</strong> Favourites, visited stamps, comparison choices, price notes and menus you add stay in your browser's LocalStorage.</p>
+      <button type="button" class="btn btn--dark btn--sm" data-close-info data-ripple>Got it</button>
+    </div>
+  </div>
+
+  <!-- Menu Explorer modal -->
+  <div class="modal modal--wide" id="menuModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="menuCafeName">
+    <div class="modal__backdrop" data-close-menu></div>
+    <div class="modal__dialog">
+      <button type="button" class="modal__close" data-close-menu aria-label="Close menu explorer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>
+      </button>
+      <div class="menu-head">
+        <span class="eyebrow">Menu Explorer</span>
+        <h2 id="menuCafeName">Cafe menu</h2>
+        <p class="menu-head__meta" id="menuMeta">No menu information submitted yet</p>
+        <div class="menu-loading" id="menuLoading" hidden role="status" aria-live="polite"><span class="cc-spinner" aria-hidden="true"></span><span>Opening menu…</span></div>
+        <p class="menu-source-note" id="menuSourceNote"></p>
+      </div>
+
+      <div class="menu-toolbar">
+        <div class="menu-toolbar__search">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>
+          <input type="search" id="menuSearch" placeholder="Search menu items…" aria-label="Search menu items" />
+        </div>
+        <select class="map-radius-select" id="menuSort" aria-label="Sort menu items">
+          <option value="default">Sort: Category</option>
+          <option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option>
+        </select>
+        <span class="menu-toolbar__count" id="menuResultCount">0 items</span>
+      </div>
+
+      <div class="menu-categories" id="menuCategories" role="group" aria-label="Menu categories"></div>
+      <div class="menu-grid" id="menuGrid" aria-live="polite"></div>
+      <div class="menu-empty" id="menuEmpty" hidden></div>
+
+      <div class="menu-footer">
+        <p class="menu-footer__hint">Menu data is separate from OpenStreetMap cafe records. Unverified local submissions only.</p>
+        <button type="button" class="btn btn--outline btn--sm" id="menuToggleForm" data-menu-toggle-form aria-expanded="false" aria-controls="menuSubmitWrap" data-ripple>Submit a local menu item</button>
+      </div>
+
+      <div class="menu-submit" id="menuSubmitWrap" hidden>
+        <h4>Add a local menu item</h4>
+        <p>Saved only in this browser and labeled as an unverified owner or community submission. Never presented as official information.</p>
+        <form id="menuSubmitForm" class="menu-form-grid">
+          <div class="menu-form-field"><label for="menuFieldCafeName">Cafe</label><input id="menuFieldCafeName" name="cafeName" type="text" readonly /></div>
+          <div class="menu-form-field"><label for="menuFieldName">Item name *</label><input id="menuFieldName" name="name" type="text" maxlength="120" required placeholder="e.g. Filter coffee" /></div>
+          <div class="menu-form-field"><label for="menuFieldCategory">Category</label><select id="menuFieldCategory" name="category"></select></div>
+          <div class="menu-form-field"><label for="menuFieldPrice">Price (₹ INR)</label><input id="menuFieldPrice" name="priceINR" type="number" min="0" max="1000000" step="1" placeholder="Optional" /></div>
+          <div class="menu-form-field"><label for="menuFieldDietary">Dietary</label><select id="menuFieldDietary" name="dietary"><option value="">Unspecified</option><option value="veg">Vegetarian</option><option value="non-veg">Non-vegetarian</option></select></div>
+          <div class="menu-form-field"><label for="menuFieldAvailability">Availability</label><select id="menuFieldAvailability" name="availability"><option value="">Unspecified</option><option value="available">Available</option><option value="unavailable">Unavailable</option></select></div>
+          <div class="menu-form-field menu-form-field--wide"><label for="menuFieldPhoto">Photo URL (https, optional)</label><input id="menuFieldPhoto" name="photo" type="url" placeholder="Optional image link" /></div>
+          <div class="menu-form-field menu-form-field--wide"><label for="menuFieldDescription">Description</label><textarea id="menuFieldDescription" name="description" maxlength="500" placeholder="Optional description"></textarea></div>
+          <div class="menu-form-field"><label for="menuFieldSource">Submitted as</label><select id="menuFieldSource" name="source"><option value="community">Visitor / community</option><option value="owner">Cafe owner</option></select></div>
+          <div class="menu-form-actions"><button type="submit" class="btn btn--dark btn--sm" data-ripple>Save local item</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu item detail modal -->
+  <div class="modal modal--small" id="menuItemModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="menuItemTitle">
+    <div class="modal__backdrop" data-close-item></div>
+    <div class="modal__dialog">
+      <button type="button" class="modal__close" data-close-item aria-label="Close item details">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>
+      </button>
+      <div id="menuItemContent"></div>
+    </div>
+  </div>
+
+  <!-- Toast stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="js/data.js?v=1.0.0"></script>
+  <script src="js/store.js?v=1.0.0"></script>
+  <script src="js/api.js?v=1.0.0"></script>
+  <script src="js/animations.js?v=1.0.0"></script>
+  <script src="js/ui.js?v=1.0.0"></script>
+  <script src="js/menu.js?v=1.0.0"></script>
+  <script src="js/app.js?v=1.0.0"></script>
+</body>
+</html>
